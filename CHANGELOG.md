@@ -6,6 +6,8 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.2]
+
 ### Added
 
 - Load on for each script: all pages, only listed pages, or all pages except
