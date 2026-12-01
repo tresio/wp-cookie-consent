@@ -109,7 +109,7 @@ class S3CC_Admin {
 				'essential' => ! empty( $row['essential'] ),
 				'active'    => ! empty( $row['active'] ),
 				'code'      => $code,
-			);
+			) + S3CC_Settings::normalize_scope( $row );
 		}
 		return $out;
 	}
@@ -159,7 +159,7 @@ class S3CC_Admin {
 	private static function script_row( $index, $script, $can_code ) {
 		$base = self::name( 'scripts' ) . '[' . $index . ']';
 		?>
-		<div class="s3cc-script">
+		<div class="s3cc-script" data-scope="<?php echo esc_attr( $script['scope'] ); ?>">
 			<input type="hidden" name="<?php echo esc_attr( $base ); ?>[id]" value="<?php echo esc_attr( $script['id'] ); ?>">
 			<div class="s3cc-script-head">
 				<input type="text" name="<?php echo esc_attr( $base ); ?>[name]" value="<?php echo esc_attr( $script['name'] ); ?>" placeholder="Name, e.g. Google Tag Manager">
@@ -173,6 +173,19 @@ class S3CC_Admin {
 				<label class="s3cc-remove"><input type="checkbox" name="<?php echo esc_attr( $base ); ?>[remove]" value="1"> Remove</label>
 			</div>
 			<textarea class="large-text code" rows="5" name="<?php echo esc_attr( $base ); ?>[code]" placeholder="&lt;script&gt;...&lt;/script&gt;" <?php disabled( ! $can_code ); ?>><?php echo esc_textarea( $script['code'] ); ?></textarea>
+			<div class="s3cc-script-scope">
+				<label>Load on
+					<select name="<?php echo esc_attr( $base ); ?>[scope]" class="s3cc-scope">
+						<?php foreach ( array( 'all' => 'All pages', 'only' => 'Only these pages', 'except' => 'All pages except these' ) as $value => $label ) : ?>
+							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $script['scope'], $value ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</label>
+				<div class="s3cc-pages">
+					<textarea class="large-text code" rows="3" name="<?php echo esc_attr( $base ); ?>[pages]" placeholder="/thank-you/&#10;/blog/*"><?php echo esc_textarea( implode( "\n", $script['pages'] ) ); ?></textarea>
+					<p class="description">One path or URL per line. <code>*</code> matches anything, e.g. <code>/blog/*</code> for every blog post.</p>
+				</div>
+			</div>
 		</div>
 		<?php
 	}
@@ -218,6 +231,8 @@ class S3CC_Admin {
 			'essential' => false,
 			'active'    => true,
 			'code'      => '',
+			'scope'     => 'all',
+			'pages'     => array(),
 		);
 		?>
 		<div class="wrap s3cc-admin">
@@ -402,9 +417,17 @@ class S3CC_Admin {
 			.s3cc-script-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 8px; }
 			.s3cc-script-head input[type="text"] { flex: 1 1 260px; }
 			.s3cc-remove { color: #b32d2e; margin-left: auto; }
+			.s3cc-script-scope { margin-top: 8px; }
+			.s3cc-pages { margin-top: 8px; }
+			.s3cc-script[data-scope="all"] .s3cc-pages { display: none; }
 		</style>
 		<script>
 			(function () {
+				document.getElementById('s3cc-scripts').addEventListener('change', function (e) {
+					if (e.target.classList.contains('s3cc-scope')) {
+						e.target.closest('.s3cc-script').setAttribute('data-scope', e.target.value);
+					}
+				});
 				var btn = document.getElementById('s3cc-add-script');
 				if (!btn) return;
 				btn.addEventListener('click', function () {

@@ -8,6 +8,7 @@ class S3CC_Settings {
 
 	const OPTION           = 's3_cookie_consent';
 	const SCRIPT_LOCATIONS = array( 'head', 'body', 'footer' );
+	const SCRIPT_SCOPES    = array( 'all', 'only', 'except' );
 
 	const DEFAULT_PREFERENCES = array(
 		'essential'    => array(
@@ -70,9 +71,58 @@ class S3CC_Settings {
 				'essential' => ! empty( $row['essential'] ),
 				'active'    => ! empty( $row['active'] ),
 				'code'      => isset( $row['code'] ) ? (string) $row['code'] : '',
-			);
+			) + self::normalize_scope( $row );
 		}
 		return $out;
+	}
+
+	/**
+	 * Scope and page paths for a script row. A scoped row with no paths falls back to all pages.
+	 */
+	public static function normalize_scope( $row ) {
+		$pages = array();
+		$raw   = isset( $row['pages'] ) ? $row['pages'] : array();
+		foreach ( is_array( $raw ) ? $raw : preg_split( '/[\r\n]+/', (string) $raw ) as $line ) {
+			$path = self::page_path( $line );
+			if ( '' !== $path && ! in_array( $path, $pages, true ) ) {
+				$pages[] = $path;
+			}
+		}
+		$scope = isset( $row['scope'] ) && in_array( $row['scope'], self::SCRIPT_SCOPES, true ) ? $row['scope'] : 'all';
+		return array(
+			'scope' => $pages ? $scope : 'all',
+			'pages' => $pages,
+		);
+	}
+
+	/**
+	 * Path from a pasted line (URL or path), lowercased with a leading and trailing slash; `*` is kept as a wildcard.
+	 */
+	public static function page_path( $line ) {
+		$line = trim( (string) $line );
+		if ( '' === $line ) {
+			return '';
+		}
+		$path = (string) wp_parse_url( $line, PHP_URL_PATH );
+		$path = strtolower( preg_replace( '#[^a-zA-Z0-9/_.*%~-]#', '', $path ) );
+		$path = '/' . trim( $path, '/' );
+		return '/' === $path || '*' === substr( $path, -1 ) ? $path : $path . '/';
+	}
+
+	public static function script_matches_path( $script, $path ) {
+		if ( 'all' === $script['scope'] ) {
+			return true;
+		}
+		$path = self::page_path( $path );
+		$hit  = false;
+		foreach ( $script['pages'] as $pattern ) {
+			$regex = '#^' . str_replace( '\*', '.*', preg_quote( $pattern, '#' ) ) . '$#';
+			if ( preg_match( $regex, $path ) ) {
+				$hit = true;
+				break;
+			}
+		}
+		return 'only' === $script['scope'] ? $hit : ! $hit;
 	}
 
 	/**

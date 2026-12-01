@@ -15,10 +15,10 @@ class S3CC_Frontend {
 	}
 
 	/**
-	 * Inline script tag excluded from WP Rocket, LiteSpeed and Cloudflare Rocket Loader deferral.
+	 * Inline script tag excluded from WP Rocket, LiteSpeed, NitroPack and Cloudflare Rocket Loader deferral.
 	 */
 	private static function inline_script( $js ) {
-		echo '<script data-no-optimize="1" data-no-defer="1" data-cfasync="false" nowprocket>' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo '<script data-no-optimize="1" data-no-defer="1" data-cfasync="false" nowprocket nitro-exclude>' . $js . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	private static function asset( $path ) {
@@ -68,8 +68,12 @@ class S3CC_Frontend {
 	}
 
 	private static function print_scripts( $location, $s ) {
+		$path = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( wp_unslash( $_SERVER['REQUEST_URI'] ), PHP_URL_PATH ) : '/'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		foreach ( $s['scripts'] as $script ) {
 			if ( ! $script['active'] || $location !== $script['location'] || '' === $script['code'] ) {
+				continue;
+			}
+			if ( ! S3CC_Settings::script_matches_path( $script, $path ) ) {
 				continue;
 			}
 			if ( ! $s['enabled'] || $script['essential'] ) {

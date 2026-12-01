@@ -28,28 +28,34 @@
 .partial_cookie_consent .row[hidden] {
   display: none;
 }
-.partial_cookie_consent h2 {
+.partial_cookie_consent .row h2 {
   margin: 0 30px 10px 0;
   font-size: clamp(18px, 16.54px + 0.388vw, 24px);
   line-height: 1.3;
   color: inherit;
 }
-.partial_cookie_consent p {
+.partial_cookie_consent .row p {
   font-size: clamp(13px, 12.27px + 0.194vw, 16px);
   line-height: 1.65;
   margin: 0;
+  padding: 0;
 }
-.partial_cookie_consent p + p {
+.partial_cookie_consent .row p + p {
   margin-top: 10px;
 }
-.partial_cookie_consent .btns {
+.partial_cookie_consent .row p a,
+.partial_cookie_consent .row p a:hover {
+  color: #000;
+  text-decoration: underline;
+}
+.partial_cookie_consent .row .btns {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: clamp(10px, 7.57px + 0.647vw, 20px);
   margin-top: clamp(10px, 8.54px + 0.388vw, 16px);
 }
-.partial_cookie_consent .btns .btn {
+.partial_cookie_consent .row .btns .btn {
   display: inline-block;
   margin: 0;
   padding: 12px 24px;
@@ -66,18 +72,18 @@
   cursor: pointer;
   transition: opacity 0.2s, border-color 0.2s;
 }
-.partial_cookie_consent .btns .btn:hover {
+.partial_cookie_consent .row .btns .btn:hover {
   opacity: 0.8;
 }
-.partial_cookie_consent .btns .btn[hidden] {
+.partial_cookie_consent .row .btns .btn[hidden] {
   display: none;
 }
-.partial_cookie_consent .btns .btn[data-val='essential'] {
+.partial_cookie_consent .row .btns .btn[data-val='essential'] {
   background: #fff;
   color: #000;
   border-color: #ccc;
 }
-.partial_cookie_consent .btns .btn[data-val='manage'] {
+.partial_cookie_consent .row .btns .btn[data-val='manage'] {
   background: none;
   border-color: transparent;
   color: #000;

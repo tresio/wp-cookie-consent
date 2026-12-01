@@ -6,6 +6,21 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Load on for each script: all pages, only listed pages, or all pages except
+  listed ones. Paths accept full URLs and `*` wildcards.
+
+### Changed
+
+- README: WP Engine sites update through Smart Plugin Manager's weekly run,
+  with no auto-updates link to click.
+- The plugin's inline scripts carry `nitro-exclude`, so NitroPack leaves them
+  alone without Excluded Resources rules.
+- Banner title, text, links and buttons use more specific selectors, so theme
+  styles no longer override them. Links in the banner text are black and
+  underlined.
+
 ## [0.3.1]
 
 ### Changed
