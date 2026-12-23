@@ -133,6 +133,7 @@ To build the zip locally: `bin/build.sh`.
 | Google tag gateway path | First-party gtag path, with a fallback to googletagmanager.com. |
 | Scripts | Named code snippets, each with a location (head, body open, footer), an Essential flag and an Active flag. Load on limits a snippet to certain pages (see [Page-specific scripts](#page-specific-scripts)). Editing code needs the `unfiltered_html` capability. |
 | Cookie policy fields | Values for `[s3_cookie_policy]`. A blank legal name uses the Yoast or Rank Math organisation name, then the Site Title. |
+| Policy text | The site's own HTML for any of the policy's sections 1 to 7. Blank keeps the default. See [Changing the wording](#changing-the-wording). |
 
 Inside a non-essential snippet, top-level `<script type="application/ld+json">` blocks and elements with `data-s3-consent="essential"` still load before any choice.
 
@@ -145,6 +146,19 @@ The first time an admin loads WP admin with Consent on, the plugin creates a pub
 - This happens once. If someone deletes the page, it is not recreated; the settings page says so.
 - Turning Consent off sets the page the plugin created to draft, because its text describes a banner that is no longer there. Turning Consent back on republishes it, but only if the plugin drafted it. Edits to the page are kept. An existing page the plugin adopted is never drafted or published automatically.
 - It is not added to any menu. Link to it from the footer.
+
+### Changing the wording
+
+The policy's intro and section 8 (Contact Us) are built from the cookie policy fields. Sections 1 to 7 use the plugin's default text, which follows plugin updates.
+
+To change a section's wording on one site, open its **Default text** under Settings → Cookie Consent → Policy text, click **Copy into the box to edit**, edit it and save. Then change **Last updated**. Only that section stops following the default; the others still get plugin updates. Empty the box to go back to the default. A box saved unchanged from the default is not kept.
+
+- A box holds the section's whole HTML, below its heading. The heading and its number stay as they are.
+- `{privacy_url}` and `{legal_name}` are replaced with the privacy policy URL and legal name.
+- The text goes through `wp_kses_post`, like the banner content, so scripts and event attributes are removed. A Cookie Settings link (`<a href="#cookie-settings">`) still reopens the banner.
+- The overrides are stored in the plugin option as `policy_text`, keyed by section: `cookies`, `types`, `third_party`, `managing`, `when`, `personal`, `changes`.
+
+This is the WordPress side of a CMS site copying `modules/cookie_policy.twig` into its own views, one section at a time instead of the whole file. A wording change that every site should get goes in `S3CC_Settings::POLICY_SECTIONS`, and in the CMS template too, so the two stay matched.
 
 ## Shortcodes and links
 

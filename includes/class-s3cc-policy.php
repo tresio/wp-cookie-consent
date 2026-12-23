@@ -27,9 +27,10 @@ class S3CC_Policy {
 	}
 
 	public static function policy() {
-		$s       = S3CC_Settings::get();
-		$name    = S3CC_Settings::legal_name( $s );
-		$privacy = $s['policy_privacy_url'] ? $s['policy_privacy_url'] : home_url( '/privacy-policy/' );
+		$s        = S3CC_Settings::get();
+		$name     = S3CC_Settings::legal_name( $s );
+		$privacy  = $s['policy_privacy_url'] ? $s['policy_privacy_url'] : home_url( '/privacy-policy/' );
+		$sections = S3CC_Settings::policy_sections( $s, $name, $privacy );
 		ob_start();
 		include S3CC_DIR . 'templates/policy.php';
 		return ob_get_clean();
