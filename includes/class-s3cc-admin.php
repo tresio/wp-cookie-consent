@@ -83,10 +83,28 @@ class S3CC_Admin {
 			'policy_address'          => $html( 'policy_address' ),
 			'policy_phone'            => $text( 'policy_phone' ),
 			'policy_updated'          => $text( 'policy_updated' ),
+			'policy_text'             => self::sanitize_policy_text( isset( $in['policy_text'] ) ? $in['policy_text'] : array() ),
 		);
 
 		$out['scripts'] = $can_code ? self::sanitize_scripts( isset( $in['scripts'] ) ? $in['scripts'] : array() ) : $old['scripts'];
 
+		return $out;
+	}
+
+	/**
+	 * A section's own text, kept only when it differs from the default; otherwise the section follows plugin updates.
+	 */
+	private static function sanitize_policy_text( $rows ) {
+		$out     = array();
+		$squeeze = function ( $html ) {
+			return trim( preg_replace( '/\s+/', ' ', $html ) );
+		};
+		foreach ( S3CC_Settings::POLICY_SECTIONS as $key => $section ) {
+			$html = is_array( $rows ) && isset( $rows[ $key ] ) ? trim( wp_kses_post( (string) $rows[ $key ] ) ) : '';
+			if ( '' !== $html && $squeeze( $html ) !== $squeeze( wp_kses_post( $section['html'] ) ) ) {
+				$out[ $key ] = $html;
+			}
+		}
 		return $out;
 	}
 
@@ -404,8 +422,43 @@ class S3CC_Admin {
 						'Last updated',
 						function () use ( $s ) {
 							self::text( 'policy_updated', $s['policy_updated'] );
-						}
+						},
+						'Change it whenever the policy text changes.'
 					);
+					?>
+				</table>
+
+				<h3>Policy text</h3>
+				<p class="description">
+					Sections 1 to 7 use the plugin's default text, which follows plugin updates. To change a section's wording on this site, put the whole section's HTML in its box: start from the default and edit it. Leave a box empty to keep the default.
+					<br><code>{privacy_url}</code> and <code>{legal_name}</code> are replaced with the privacy policy URL and legal name above. The heading and number stay as they are. The intro and section 8 (Contact Us) come from the fields above.
+				</p>
+				<table class="form-table" role="presentation">
+					<?php
+					$n = 0;
+					foreach ( S3CC_Settings::POLICY_SECTIONS as $key => $section ) {
+						++$n;
+						$own = isset( $s['policy_text'][ $key ] );
+						self::row(
+							$n . '. ' . $section['title'],
+							function () use ( $s, $key, $section, $own ) {
+								printf(
+									'<textarea class="large-text code" rows="%d" name="%s" placeholder="Empty: the default text below.">%s</textarea>',
+									$own ? 8 : 2,
+									esc_attr( self::name( 'policy_text' ) . '[' . $key . ']' ),
+									esc_textarea( $own ? $s['policy_text'][ $key ] : '' )
+								);
+								?>
+								<details class="s3cc-default">
+									<summary>Default text</summary>
+									<textarea class="large-text code" rows="8" readonly><?php echo esc_textarea( $section['html'] ); ?></textarea>
+									<p><button type="button" class="button s3cc-use-default">Copy into the box to edit</button></p>
+								</details>
+								<?php
+							},
+							$own ? '<strong>This site\'s own text.</strong> Empty the box to go back to the default.' : ''
+						);
+					}
 					?>
 				</table>
 
@@ -420,8 +473,23 @@ class S3CC_Admin {
 			.s3cc-script-scope { margin-top: 8px; }
 			.s3cc-pages { margin-top: 8px; }
 			.s3cc-script[data-scope="all"] .s3cc-pages { display: none; }
+			.s3cc-default { margin-top: 6px; }
+			.s3cc-default summary { cursor: pointer; color: #2271b1; }
+			.s3cc-default textarea { margin-top: 6px; background: #f6f7f7; }
 		</style>
 		<script>
+			(function () {
+				document.querySelectorAll('.s3cc-use-default').forEach(function (b) {
+					b.addEventListener('click', function () {
+						var td = b.closest('td');
+						var box = td.querySelector('textarea:not([readonly])');
+						if (box.value.trim() && !window.confirm('Replace the text in the box with the default?')) return;
+						box.value = td.querySelector('textarea[readonly]').value;
+						box.rows = 8;
+						box.focus();
+					});
+				});
+			})();
 			(function () {
 				document.getElementById('s3cc-scripts').addEventListener('change', function (e) {
 					if (e.target.classList.contains('s3cc-scope')) {

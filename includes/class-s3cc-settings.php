@@ -21,6 +21,63 @@ class S3CC_Settings {
 		),
 	);
 
+	/**
+	 * Sections 1 to 7 of the cookie policy, in order, each a heading and its default HTML. A site replaces a section's
+	 * text with policy_text[key]; a blank one keeps this default, so it follows plugin updates. {privacy_url} and
+	 * {legal_name} are filled in when the policy renders. The intro and section 8 (Contact Us) are built from the
+	 * policy fields instead. Ported from the CMS modules/cookie_policy.twig.
+	 */
+	const POLICY_SECTIONS = array(
+		'cookies'     => array(
+			'title' => 'What Are Cookies?',
+			'html'  => '<p>Cookies are small text files placed on your device when you visit a website. We also use similar technologies, such as browser local storage, tags, and scripts, that store or read information on your device. In this policy, "cookies" refers to all of these technologies.</p>' . "\n"
+				. '<p>Cookies help a website function properly, remember your settings, show us how the website is used, and, with your consent, measure and support our marketing.</p>' . "\n"
+				. '<p>Some cookies are essential for the website to operate. All other cookies are optional and are used only if you choose to accept them.</p>',
+		),
+		'types'       => array(
+			'title' => 'Types of Cookies We Use',
+			'html'  => '<h3>Strictly Necessary Cookies</h3>' . "\n"
+				. '<p>These cookies are required for the website to function and cannot be switched off. They support functions such as security, page navigation, form submission, session management, and remembering your cookie preferences.</p>' . "\n"
+				. '<p>Strictly necessary cookies do not require your consent.</p>' . "\n"
+				. '<h3>Non-Essential Cookies</h3>' . "\n"
+				. '<p>Non-essential cookies are used only if you select "Accept All." They include:</p>' . "\n"
+				. '<ul>' . "\n"
+				. '<li><strong>Analytics and performance:</strong> help us understand how visitors use the website, such as which pages are visited most often and whether visitors encounter errors.</li>' . "\n"
+				. '<li><strong>Functionality:</strong> remember choices you make and provide enhanced features, such as embedded content or interactive tools.</li>' . "\n"
+				. '<li><strong>Advertising and marketing:</strong> help us understand which advertisements or marketing sources lead visitors to contact us, and measure the effectiveness of our advertising.</li>' . "\n"
+				. '</ul>' . "\n"
+				. '<p>Where required, these cookies will only be placed after you have given consent.</p>',
+		),
+		'third_party' => array(
+			'title' => 'Third-Party Cookies',
+			'html'  => '<p>Some cookies are set by third-party services used on our website, such as analytics providers, embedded content, advertising platforms, or other technology suppliers. These third parties process information according to their own privacy and cookie policies. Third-party non-essential cookies are activated only if you select "Accept All."</p>',
+		),
+		'managing'    => array(
+			'title' => 'Managing Your Cookie Preferences',
+			'html'  => '<p>When you first visit our website, you will be asked to choose how cookies are used. You can:</p>' . "\n"
+				. '<ul>' . "\n"
+				. '<li>Accept All cookies; or</li>' . "\n"
+				. '<li>Reject Non-Essential cookies.</li>' . "\n"
+				. '</ul>' . "\n"
+				. '<p>You can change your choice at any time using <a href="#cookie-settings" role="button" data-s3-cookie-settings>Cookie Settings</a>. You can also control or delete cookies through your browser settings. Blocking certain cookies may affect how the website functions.</p>',
+		),
+		'when'        => array(
+			'title' => 'When We Use Cookies',
+			'html'  => '<p>Strictly necessary cookies are used because they are required to provide the website and the services you request, and to keep the website secure.</p>' . "\n"
+				. '<p>Non-essential cookies are used only after you have given your consent by selecting "Accept All."</p>',
+		),
+		'personal'    => array(
+			'title' => 'Personal Information',
+			'html'  => '<p>Some cookies may collect information such as online identifiers, IP addresses, device and browser information, or information about how you use our website.</p>' . "\n"
+				. '<p>For more information about how we handle personal information collected through our website, please see our <a href="{privacy_url}">Website Privacy Policy</a>.</p>' . "\n"
+				. '<p>This Cookie Policy does not govern your medical records or protected health information.</p>',
+		),
+		'changes'     => array(
+			'title' => 'Changes to This Cookie Policy',
+			'html'  => '<p>We may update this Cookie Policy from time to time to reflect changes to our website, the technologies we use, or legal requirements. The current version will always be available on our website, and the "Last updated" date above will reflect the most recent revision.</p>',
+		),
+	);
+
 	public static function defaults() {
 		return array(
 			'enabled'                 => false,
@@ -46,6 +103,7 @@ class S3CC_Settings {
 			'policy_address'          => '',
 			'policy_phone'            => '',
 			'policy_updated'          => 'November 2, 2026',
+			'policy_text'             => array(),
 		);
 	}
 
@@ -53,9 +111,45 @@ class S3CC_Settings {
 		$saved = get_option( self::OPTION, array() );
 		$s     = array_merge( self::defaults(), is_array( $saved ) ? $saved : array() );
 
-		$s['scripts'] = self::normalize_scripts( $s['scripts'] );
+		$s['scripts']     = self::normalize_scripts( $s['scripts'] );
+		$s['policy_text'] = self::normalize_policy_text( $s['policy_text'] );
 
 		return $s;
+	}
+
+	/**
+	 * Section overrides keyed like POLICY_SECTIONS. Unknown keys and blank text are dropped, so they use the default.
+	 */
+	public static function normalize_policy_text( $text ) {
+		$out = array();
+		foreach ( array_keys( self::POLICY_SECTIONS ) as $key ) {
+			if ( is_array( $text ) && isset( $text[ $key ] ) && is_string( $text[ $key ] ) && '' !== trim( $text[ $key ] ) ) {
+				$out[ $key ] = $text[ $key ];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Sections 1 to 7 as the policy shows them, safe to print: each one's heading, and its HTML with the placeholders
+	 * filled in. A site's own text goes through wp_kses_post (it may have been written to the option directly); the
+	 * default is the plugin's own, so it prints as written.
+	 */
+	public static function policy_sections( $s, $name, $privacy ) {
+		$fill = array(
+			'{privacy_url}' => esc_url( $privacy ),
+			'{legal_name}'  => esc_html( $name ),
+		);
+		$out  = array();
+		foreach ( self::POLICY_SECTIONS as $key => $section ) {
+			$custom      = isset( $s['policy_text'][ $key ] );
+			$out[ $key ] = array(
+				'title'  => $section['title'],
+				'html'   => strtr( $custom ? wp_kses_post( $s['policy_text'][ $key ] ) : $section['html'], $fill ),
+				'custom' => $custom,
+			);
+		}
+		return $out;
 	}
 
 	public static function normalize_scripts( $scripts ) {

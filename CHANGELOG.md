@@ -6,6 +6,19 @@ All notable changes to this plugin are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Policy text: a site can replace the wording of any of the cookie policy's
+  sections 1 to 7 under Settings → Cookie Consent, starting from the default
+  text. Sections left empty keep the default and follow plugin updates.
+  `{privacy_url}` and `{legal_name}` fill in the policy fields. The text is
+  stored as `policy_text` in the plugin option.
+
+### Changed
+
+- The default policy text for sections 1 to 7 moved from `templates/policy.php`
+  to `S3CC_Settings::POLICY_SECTIONS`. The policy renders as before.
+
 ## [0.3.2]
 
 ### Added
